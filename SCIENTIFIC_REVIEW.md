@@ -1,5 +1,5 @@
 # Scientific & Accessibility Review
-## Accessibility Widget V1.0.0-beta.1
+## Accessibility Widget V1.0.0-beta.2
 
 This document outlines the evidence base, WCAG alignment, and scientific reasoning behind the features implemented in the Accessibility Widget.
 

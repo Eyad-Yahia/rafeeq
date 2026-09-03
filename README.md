@@ -1,19 +1,19 @@
-# rafeeq-a11y
+# Rafeeq A11y (Accessibility Widget for React)
 
 ![npm version](https://img.shields.io/npm/v/rafeeq-a11y) ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg) ![Bundle Size](https://img.shields.io/bundlephobia/minzip/rafeeq-a11y) ![Downloads](https://img.shields.io/npm/dm/rafeeq-a11y)
 
-A React library that adds a smart accessibility widget to your web applications, making them inclusive for all users without requiring you to alter your core design.
+**Rafeeq A11y** is a modern, AI-powered React accessibility (a11y) widget designed to make web applications inclusive, compliant, and user-friendly. Built with **Zustand** for high-performance state management, it helps your app meet **WCAG 2.1**, **ADA**, and **Section 508** compliance standards instantly without altering your core UI design.
 
 ## Overview
 
-An extensible accessibility widget featuring a plugin system for custom actions and provider injection for AI-driven voice commands. Includes full RTL and i18n support natively.
+An extensible accessibility widget featuring a dynamic plugin system, AI-driven voice commands, and robust CSS isolation. Includes full **RTL**, **i18n** support, and pre-configured accessibility profiles (Motor, Blind, Colorblind, Dyslexia, Low Vision, etc.).
 
-## Features
+## Core Features
 
-- **Visual Adjustments:** Text resize, dyslexia-friendly fonts, legible fonts, contrast toggles (invert, monochrome, high contrast), and a cursor magnifier.
+- **Visual Adjustments:** Text resize, dyslexia-friendly fonts, contrast toggles (invert, monochrome, high contrast), **colorblind filters (Protanopia, Deuteranopia, Tritanopia)**, and **large cursors**.
 - **Reading Assists:** Reading mask to reduce distractions, and a reading ruler to help track lines.
-- **Navigation & Media:** Focus ring for keyboard users, plus toggles to pause animations and hide images.
-- **Smart Control:** Built-in Text-to-Speech (TTS) screen reader and voice command support that can map user intents to actions via AI.
+- **Navigation & Media:** Focus ring for keyboard navigation, plus toggles to pause animations and hide images.
+- **Smart Voice Control:** Built-in Text-to-Speech (TTS) screen reader and voice command navigation that maps user intents to actions via AI.
 
 ## Installation
 

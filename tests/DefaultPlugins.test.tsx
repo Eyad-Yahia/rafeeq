@@ -1,7 +1,8 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, act } from '@testing-library/react';
-import { AccessibilityProvider, useAccessibility } from '../AccessibilityContext';
+import { AccessibilityProvider } from '../AccessibilityContext';
+import { useAccessibilityStore } from '../store/useAccessibilityStore';
 import { defaultPlugins } from '../plugins/defaultPlugins';
 
 describe('DefaultPlugins', () => {
@@ -9,7 +10,7 @@ describe('DefaultPlugins', () => {
     let internalState: any;
 
     function StateSpy() {
-      internalState = useAccessibility();
+      internalState = useAccessibilityStore();
       return null;
     }
 
@@ -19,15 +20,23 @@ describe('DefaultPlugins', () => {
       </AccessibilityProvider>
     );
 
-    const dictionaryPlugin = defaultPlugins.find(p => p.id === 'dictionary');
-    const voicePlugin = defaultPlugins.find(p => p.id === 'voice_control');
+    const dictionaryPlugin = defaultPlugins.find(p => p.id === 'dictionaryMode');
+    const voicePlugin = defaultPlugins.find(p => p.id === 'voiceControl');
 
     expect(dictionaryPlugin).toBeDefined();
     expect(voicePlugin).toBeDefined();
 
     await act(async () => {
-      dictionaryPlugin!.action(internalState);
-      voicePlugin!.action(internalState);
+      // Need a mock plugin context to test action
+      const pluginCtx = {
+        ...internalState,
+        hasAIProvider: false,
+        hasDictionaryProvider: false,
+        updateSetting: internalState.updateSetting
+      };
+
+      dictionaryPlugin!.action(pluginCtx as any);
+      voicePlugin!.action(pluginCtx as any);
     });
 
     // Since providers are missing, mode should not be enabled
@@ -35,7 +44,7 @@ describe('DefaultPlugins', () => {
     expect(internalState.voiceControl).toBe(false);
 
     // Also the plugin shouldn't be active
-    expect(dictionaryPlugin!.isActive(internalState)).toBe(false);
-    expect(voicePlugin!.isActive(internalState)).toBe(false);
+    expect(dictionaryPlugin!.isActive({ ...internalState, hasAIProvider: false, hasDictionaryProvider: false } as any)).toBe(false);
+    expect(voicePlugin!.isActive({ ...internalState, hasAIProvider: false, hasDictionaryProvider: false } as any)).toBe(false);
   });
 });

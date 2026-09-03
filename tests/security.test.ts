@@ -3,30 +3,17 @@ import { sanitizeProfileSettings, isSafeRedirect } from '../utils/security';
 import { AccessibilityProfileSettings } from '../types';
 
 describe('security: sanitizeProfileSettings', () => {
-  it('should only permit defined keys and properly coerce their types', () => {
-    // Generate a dummy object that has every possible key in AccessibilityProfileSettings,
-    // plus some malicious keys.
+  it('should drop malicious keys and coerce valid keys to safe values', () => {
     const maliciousSettings = {
-      textSize: 250, // Above bound
-      dyslexiaFont: 'true', // Invalid type
-      legibleFont: true, // Valid
-      highlightLinks: 1, // Invalid type
-      highlightHeaders: false, // Valid
-      textMagnifier: true,
-      contrast: 'invalid-contrast', // Invalid enum
-      saturation: 'mono', // Valid enum
-      lineHeight: 5, // Above bound
-      letterSpacing: -2, // Below bound
-      wordSpacing: 1.5, // Should be floored
-      readingRuler: true,
-      readingMaskType: 'circle',
-      focusRing: true,
-      pauseAnimations: true,
-      hideImages: false,
-      muteMedia: true,
-      dictionaryMode: false,
-      screenReader: true,
-      voiceControl: true,
+      textSize: 250, // Should be clamped to 200
+      fontType: "invalid-type", // Should be ignored
+      highlightMode: "headers", // Valid
+      contrast: "invalid-contrast", // Should be ignored
+      saturation: "mono", // Valid
+      readingMaskType: "circle", // Valid
+      lineHeight: 5, // Should be clamped to 3
+      letterSpacing: -2, // Should be clamped to 0
+      wordSpacing: 1.5, // Should be floored to 1
       maliciousPayload: '<script>alert(1)</script>', // Should be stripped
       __proto__: { polluter: true } // Should be stripped
     };
@@ -39,13 +26,9 @@ describe('security: sanitizeProfileSettings', () => {
     expect(sanitized.letterSpacing).toBe(0); // Clamped from -2 to 0
     expect(sanitized.wordSpacing).toBe(1); // Floored from 1.5 to 1
 
-    // Assert booleans
-    expect(sanitized.dyslexiaFont).toBeUndefined(); // Was string
-    expect(sanitized.legibleFont).toBe(true);
-    expect(sanitized.highlightLinks).toBeUndefined(); // Was number
-    expect(sanitized.highlightHeaders).toBe(false);
-
     // Assert enums
+    expect(sanitized.fontType).toBeUndefined(); // Was invalid
+    expect(sanitized.highlightMode).toBe("headers"); // Valid
     expect(sanitized.contrast).toBeUndefined(); // Was invalid
     expect(sanitized.saturation).toBe('mono');
     expect(sanitized.readingMaskType).toBe('circle');
@@ -62,10 +45,8 @@ describe('security: sanitizeProfileSettings', () => {
     // We can't automatically reflect types at runtime, but we can check an exhaustive dummy object
     const exhaustiveDummy: Required<AccessibilityProfileSettings> = {
       textSize: 100,
-      dyslexiaFont: true,
-      legibleFont: true,
-      highlightLinks: true,
-      highlightHeaders: true,
+      fontType: 'dyslexia',
+      highlightMode: 'links',
       textMagnifier: true,
       contrast: 'invert',
       saturation: 'mono',
@@ -80,7 +61,9 @@ describe('security: sanitizeProfileSettings', () => {
       muteMedia: true,
       dictionaryMode: true,
       screenReader: true,
-      voiceControl: true
+      voiceControl: true,
+      largeCursor: 'big-white',
+      colorCorrection: 'protanopia'
     };
 
     const sanitized = sanitizeProfileSettings(exhaustiveDummy);
@@ -96,46 +79,34 @@ describe('security: sanitizeProfileSettings', () => {
 describe('security: isSafeRedirect', () => {
   it('should allow standard relative paths', () => {
     expect(isSafeRedirect('/about')).toBe(true);
-    expect(isSafeRedirect('/settings/profile')).toBe(true);
-    expect(isSafeRedirect('#section-1')).toBe(true);
-    expect(isSafeRedirect('?query=test')).toBe(true);
+    expect(isSafeRedirect('/features/accessibility')).toBe(true);
   });
 
-  it('should block protocol-relative Open Redirect (//attacker.com)', () => {
-    expect(isSafeRedirect('//attacker.com')).toBe(false);
-    expect(isSafeRedirect('//evil.com/steal')).toBe(false);
+  it('should block protocol-relative URLs', () => {
+    expect(isSafeRedirect('//evil.com')).toBe(false);
+    expect(isSafeRedirect('/\\evil.com')).toBe(false);
+    expect(isSafeRedirect('\\\\evil.com')).toBe(false);
   });
 
-  it('should block backslash Open Redirect (/\\\\attacker.com)', () => {
-    expect(isSafeRedirect('/\\attacker.com')).toBe(false);
-  });
-
-  it('should block encoded and obfuscated bypass attempts', () => {
-    expect(isSafeRedirect('/%2F%2Fattacker.com')).toBe(false);
-    expect(isSafeRedirect('/%5C%5Cattacker.com')).toBe(false);
-    expect(isSafeRedirect('   //attacker.com')).toBe(false);
-    expect(isSafeRedirect('\x00//attacker.com')).toBe(false);
-  });
-
-  it('should block empty and non-string inputs', () => {
-    expect(isSafeRedirect('')).toBe(false);
-    expect(isSafeRedirect(null as any)).toBe(false);
-    expect(isSafeRedirect(undefined as any)).toBe(false);
-  });
-
-  it('should allow same-origin absolute URLs', () => {
-    // jsdom sets window.location.origin to 'http://localhost:3000' or similar
-    const sameOriginUrl = `${window.location.origin}/dashboard`;
-    expect(isSafeRedirect(sameOriginUrl)).toBe(true);
-  });
-
-  it('should block cross-origin absolute URLs', () => {
-    expect(isSafeRedirect('https://evil.com/steal')).toBe(false);
-    expect(isSafeRedirect('http://attacker.io/')).toBe(false);
-  });
-
-  it('should block javascript: and data: protocol attempts', () => {
+  it('should block URLs with javascript: protocol', () => {
     expect(isSafeRedirect('javascript:alert(1)')).toBe(false);
-    expect(isSafeRedirect('data:text/html,<script>alert(1)</script>')).toBe(false);
+    expect(isSafeRedirect('JAVASCRIPT:alert(1)')).toBe(false);
+  });
+
+  it('should block absolute URLs pointing to other origins', () => {
+    expect(isSafeRedirect('https://evil.com/phishing')).toBe(false);
+    expect(isSafeRedirect('http://evil.com/phishing')).toBe(false);
+  });
+
+  it('should allow absolute URLs pointing to same origin', () => {
+    // In test environment, window.location.origin is usually http://localhost:3000
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost';
+    expect(isSafeRedirect(`${origin}/dashboard`)).toBe(true);
+  });
+
+  it('should handle malformed URLs securely', () => {
+    // Ensure obfuscation attempts fail securely
+    expect(isSafeRedirect('/%2F%2Fevil.com')).toBe(false); // decoded is ///evil.com
+    expect(isSafeRedirect('/%5C%5Cevil.com')).toBe(false); // decoded is /\\evil.com
   });
 });

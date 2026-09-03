@@ -5,10 +5,10 @@ export const BRANDING = {
     github: "https://github.com/Eyad-Yahia/rafeeq", 
     website: "",
     documentation: "",
-    npm: "",
+    npm: "https://www.npmjs.com/package/rafeeq-a11y",
     logo: "",
     icon: "",
     company: "",
-    author: "",
-    version: "1.0.0-beta.1"
+    author: "Eyad Yahia",
+    version: "1.0.0-beta.2"
 };
