@@ -1,16 +1,17 @@
 import React, { useEffect } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, act, fireEvent } from '@testing-library/react';
-import { AccessibilityProvider, useAccessibility } from '../AccessibilityContext';
+import { AccessibilityProvider } from '../AccessibilityContext';
+import { useAccessibilityStore } from '../store/useAccessibilityStore';
 import { VoiceRecognitionProvider } from '../types';
 
 function TestChild({ onResultCbWrapper }: { onResultCbWrapper: { cb?: (t: string) => void } }) {
-  const { setVoiceControl, setDictionaryMode } = useAccessibility();
+  const { updateSetting } = useAccessibilityStore();
   
   useEffect(() => {
-    setVoiceControl(true);
-    setDictionaryMode(true);
-  }, [setVoiceControl, setDictionaryMode]);
+    updateSetting('voiceControl', true);
+    updateSetting('dictionaryMode', true);
+  }, [updateSetting]);
 
   return null;
 }

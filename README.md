@@ -6,11 +6,11 @@ A React library that adds a smart accessibility widget to your web applications,
 
 ## Overview
 
-An extensible accessibility widget featuring a plugin system for custom actions and provider injection for AI-driven voice commands. Includes full RTL and i18n support natively.
+An extensible accessibility widget featuring a plugin system for custom actions and provider injection for AI-driven voice commands. Built with **Zustand** for high performance, it helps your app meet **WCAG** standards while including full RTL and i18n support natively.
 
 ## Features
 
-- **Visual Adjustments:** Text resize, dyslexia-friendly fonts, legible fonts, contrast toggles (invert, monochrome, high contrast), and a cursor magnifier.
+- **Visual Adjustments:** Text resize, dyslexia-friendly fonts, legible fonts, contrast toggles (invert, monochrome, high contrast), **color correction filters (Protanopia, Deuteranopia, Tritanopia)**, and **large accessibility cursors**.
 - **Reading Assists:** Reading mask to reduce distractions, and a reading ruler to help track lines.
 - **Navigation & Media:** Focus ring for keyboard users, plus toggles to pause animations and hide images.
 - **Smart Control:** Built-in Text-to-Speech (TTS) screen reader and voice command support that can map user intents to actions via AI.
