@@ -42,7 +42,8 @@ export const isSafeRedirect = (url: string): boolean => {
   }
 };
 
-import { AccessibilityProfileSettings, Contrast, Saturation, ReadingMaskType } from "../types";
+import { AccessibilityProfileSettings, Contrast, Saturation, ReadingMaskType, LargeCursorType, ColorCorrectionType, FontType, HighlightType } from "../types";
+import { DEFAULT_SETTINGS } from "../store/useAccessibilityStore";
 
 /**
  * Validates and sanitizes Accessibility Profile settings to prevent malicious or broken configurations.
@@ -53,46 +54,41 @@ export const sanitizeProfileSettings = (settings: unknown): Partial<Accessibilit
   const source = settings as Record<string, unknown>;
   const safeSettings = Object.create(null) as Partial<AccessibilityProfileSettings>;
 
-  // Numeric bounds checking (and blocking NaN/Infinity)
-  if (Object.prototype.hasOwnProperty.call(source, 'textSize') && typeof source.textSize === 'number' && Number.isFinite(source.textSize)) {
-    safeSettings.textSize = Math.min(Math.max(source.textSize, 50), 200); // Between 50% and 200%
-  }
-  if (Object.prototype.hasOwnProperty.call(source, 'lineHeight') && typeof source.lineHeight === 'number' && Number.isFinite(source.lineHeight)) {
-    safeSettings.lineHeight = Math.max(0, Math.min(3, Math.floor(source.lineHeight)));
-  }
-  if (Object.prototype.hasOwnProperty.call(source, 'letterSpacing') && typeof source.letterSpacing === 'number' && Number.isFinite(source.letterSpacing)) {
-    safeSettings.letterSpacing = Math.max(0, Math.min(3, Math.floor(source.letterSpacing)));
-  }
-  if (Object.prototype.hasOwnProperty.call(source, 'wordSpacing') && typeof source.wordSpacing === 'number' && Number.isFinite(source.wordSpacing)) {
-    safeSettings.wordSpacing = Math.max(0, Math.min(3, Math.floor(source.wordSpacing)));
-  }
+  const ENUM_VALUES = {
+    fontType: ["default", "dyslexia", "legible"],
+    highlightMode: ["none", "links", "headers", "both"],
+    contrast: ["default", "invert", "light", "yellow-black"],
+    saturation: ["default", "mono"],
+    readingMaskType: ["none", "tint", "rect", "circle"],
+    largeCursor: ["default", "big-black", "big-white"],
+    colorCorrection: ["none", "protanopia", "deuteranopia", "tritanopia"]
+  } as const;
 
-  // Boolean coercions (Whitelist explicitly)
-  const booleanKeys: (keyof AccessibilityProfileSettings)[] = [
-    'dyslexiaFont', 'legibleFont', 'highlightLinks', 'highlightHeaders', 
-    'textMagnifier', 'readingRuler', 'focusRing', 'pauseAnimations', 
-    'hideImages', 'muteMedia', 'dictionaryMode', 
-    'screenReader', 'voiceControl'
-  ];
-  booleanKeys.forEach(key => {
-    if (Object.prototype.hasOwnProperty.call(source, key)) {
-      if (typeof source[key] === 'boolean') {
-        (safeSettings as Record<string, unknown>)[key] = source[key];
+  for (const key of Object.keys(DEFAULT_SETTINGS) as (keyof AccessibilityProfileSettings)[]) {
+    if (!Object.prototype.hasOwnProperty.call(source, key)) continue;
+    
+    const value = source[key];
+    const defaultValue = DEFAULT_SETTINGS[key];
+    
+    // Boolean types
+    if (typeof defaultValue === 'boolean' && typeof value === 'boolean') {
+      (safeSettings as any)[key] = value;
+    }
+    // Enum String types
+    else if (typeof defaultValue === 'string' && typeof value === 'string') {
+      const allowedValues = ENUM_VALUES[key as keyof typeof ENUM_VALUES];
+      if (allowedValues && (allowedValues as readonly string[]).includes(value)) {
+        (safeSettings as any)[key] = value;
       }
     }
-  });
-
-  // Strict Enum checking
-  if (Object.prototype.hasOwnProperty.call(source, 'contrast') && typeof source.contrast === 'string' && ["default", "invert", "light", "yellow-black"].includes(source.contrast)) {
-    safeSettings.contrast = source.contrast as Contrast;
-  }
-  
-  if (Object.prototype.hasOwnProperty.call(source, 'saturation') && typeof source.saturation === 'string' && ["default", "mono"].includes(source.saturation)) {
-    safeSettings.saturation = source.saturation as Saturation;
-  }
-
-  if (Object.prototype.hasOwnProperty.call(source, 'readingMaskType') && typeof source.readingMaskType === 'string' && ["none", "tint", "rect", "circle"].includes(source.readingMaskType)) {
-    safeSettings.readingMaskType = source.readingMaskType as ReadingMaskType;
+    // Number types (with specific bounds)
+    else if (typeof defaultValue === 'number' && typeof value === 'number' && Number.isFinite(value)) {
+      if (key === 'textSize') {
+        safeSettings.textSize = Math.min(Math.max(value, 50), 200);
+      } else {
+        (safeSettings as any)[key] = Math.max(0, Math.min(3, Math.floor(value)));
+      }
+    }
   }
 
   return safeSettings;
