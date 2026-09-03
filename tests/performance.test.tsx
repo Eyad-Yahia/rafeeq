@@ -2,6 +2,7 @@ import React, { Profiler, useState } from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { AccessibilityProvider, useAccessibility } from '../AccessibilityContext';
+import { useAccessibilityStore } from '../store/useAccessibilityStore';
 import { AccessibilityUI } from '../AccessibilityWidget';
 
 // Spies to track renders. We make them global so they can be accessed inside vi.mock

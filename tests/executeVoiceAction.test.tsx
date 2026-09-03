@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, act } from '@testing-library/react';
 import { AccessibilityProvider, useAccessibility } from '../AccessibilityContext';
+import { useAccessibilityStore } from '../store/useAccessibilityStore';
 
 vi.mock('../utils/dom', () => ({
   getActiveScrollContainer: () => window,
@@ -22,7 +23,7 @@ describe('executeVoiceAction', () => {
     let executeVoiceActionRef: any;
 
     function TestChild() {
-      const state = useAccessibility();
+      const state = useAccessibilityStore();
       // Wait we don't expose executeVoiceAction. 
       // How does executeVoiceAction get triggered? Through voiceRecognitionProvider onResult.
       return null;
@@ -41,8 +42,8 @@ describe('executeVoiceAction', () => {
     };
 
     function Trigger() {
-      const { setVoiceControl } = useAccessibility();
-      useEffect(() => setVoiceControl(true), [setVoiceControl]);
+      const { updateSetting } = useAccessibilityStore();
+      useEffect(() => updateSetting('voiceControl', true), [updateSetting]);
       return null;
     }
 
@@ -83,12 +84,12 @@ describe('executeVoiceAction', () => {
     };
 
     function Trigger() {
-      const { setVoiceControl, toggleTheme } = useAccessibility();
+      const { updateSetting } = useAccessibilityStore();
       useEffect(() => {
-        setVoiceControl(true);
+        updateSetting('voiceControl', true);
         // Ensure it's dark mode initially
         document.documentElement.classList.add('acc-invert'); 
-      }, [setVoiceControl]);
+      }, [updateSetting]);
       return null;
     }
 

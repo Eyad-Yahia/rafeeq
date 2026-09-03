@@ -1,7 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import { describe, it, expect } from 'vitest';
 import { render, screen, act } from '@testing-library/react';
-import { AccessibilityProvider, useAccessibility } from '../AccessibilityContext';
+import { AccessibilityProvider } from '../AccessibilityContext';
+import { useAccessibilityStore } from '../store/useAccessibilityStore';
 import { AccessibilityProfile } from '../types';
 
 describe('ProfileEngine Snapshot Logic (Rapid Switching)', () => {
@@ -24,7 +25,7 @@ describe('ProfileEngine Snapshot Logic (Rapid Switching)', () => {
     let contrastResult = 'default';
 
     const TestComponent = () => {
-      const { setProfile, textSize, contrast } = useAccessibility();
+      const { applyProfile, restoreSnapshot, textSize, contrast } = useAccessibilityStore();
       
       const isFirstRender = useRef(true);
 
@@ -37,14 +38,14 @@ describe('ProfileEngine Snapshot Logic (Rapid Switching)', () => {
         if (isFirstRender.current) {
           isFirstRender.current = false;
           // Synchronously rapid-switch A then B
-          setProfile(profileA);
-          setProfile(profileB);
+          applyProfile(profileA);
+          applyProfile(profileB);
         }
-      }, [setProfile]);
+      }, [applyProfile]);
 
       return (
         <div>
-          <button data-testid="off" onClick={() => setProfile(null)}>Turn Off</button>
+          <button data-testid="off" onClick={() => restoreSnapshot()}>Turn Off</button>
         </div>
       );
     };

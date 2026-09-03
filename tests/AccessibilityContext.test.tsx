@@ -1,7 +1,8 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
-import { AccessibilityProvider, useAccessibility } from '../AccessibilityContext';
+import { AccessibilityProvider } from '../AccessibilityContext';
+import { useAccessibilityStore } from '../store/useAccessibilityStore';
 import { DEFAULT_TRANSLATIONS } from '../constants/translations';
 
 describe('AccessibilityContext', () => {
@@ -42,11 +43,11 @@ describe('AccessibilityContext', () => {
       </AccessibilityProvider>
     );
 
-    const { result } = renderHook(() => useAccessibility(), { wrapper });
+    const { result } = renderHook(() => useAccessibilityStore(), { wrapper });
 
     act(() => {
       // turn on voice control
-      result.current.setVoiceControl(true);
+      result.current.updateSetting('voiceControl', true);
     });
 
     // Wait for the async aiProvider call and window.confirm

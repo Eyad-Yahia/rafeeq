@@ -2,14 +2,16 @@ import React, { useEffect } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, act } from '@testing-library/react';
 import { AccessibilityProvider, useAccessibility } from '../AccessibilityContext';
+import { useAccessibilityStore } from '../store/useAccessibilityStore';
 import { VoiceRecognitionProvider, AIProvider } from '../types';
 
 function TestChild({ onRender }: { onRender: () => void }) {
-  const { setVoiceControl, showExplanation } = useAccessibility();
+  const { updateSetting } = useAccessibilityStore();
+  const { showExplanation } = useAccessibility();
   
   useEffect(() => {
-    setVoiceControl(true);
-  }, [setVoiceControl]);
+    updateSetting('voiceControl', true);
+  }, [updateSetting]);
 
   useEffect(() => {
     onRender();
