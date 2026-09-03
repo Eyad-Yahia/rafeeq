@@ -16,12 +16,15 @@ export type AITarget =
   | "highlight_links" | "highlight_headers" | "focus_ring" | "keyboard_nav"
   | "dictionary_toggle" | "mute_media" | "pause_animations" | "hide_images"
   | "screen_reader_toggle" | "voice_control_toggle"
+  | "color_correction" | "large_cursor"
   | "reset" | "open_widget" | "close_widget" | "header" | "footer" 
   | "main_content" | "navigation_menu" | (string & {});
 
 export type Contrast = "default" | "invert" | "light" | "yellow-black";
 export type Saturation = "default" | "mono";
 export type ReadingMaskType = "none" | "tint" | "rect" | "circle";
+export type LargeCursorType = "default" | "big-black" | "big-white";
+export type ColorCorrectionType = "none" | "protanopia" | "deuteranopia" | "tritanopia";
 
 export interface AIAction {
   intent: AIIntent;
@@ -56,23 +59,23 @@ export interface VoiceRecognitionProvider {
 // ========================
 // EXTENSIBILITY TYPES
 // ========================
-export interface AccessibilityPlugin<T = unknown> {
-  id: string;
+export interface PluginContext extends AccessibilityProfileSettings {
+  updateSetting: <K extends keyof AccessibilityProfileSettings>(key: K, value: NonNullable<AccessibilityProfileSettings[K]>) => void;
+  hasAIProvider: boolean;
+  hasDictionaryProvider: boolean;
+}
+
+export interface AccessibilityPlugin {
+  id: keyof AccessibilityProfileSettings | string;
   icon: React.ReactNode;
   title: (t: Translations) => string;
   
-  // Dynamic action execution based on current state
-  action: (state: T) => void;
+  action: (context: PluginContext) => void;
+  isActive: (context: PluginContext) => boolean;
+  steps?: (context: PluginContext) => number;
+  currentStep?: (context: PluginContext) => number;
   
-  // Dynamic active check based on current state
-  isActive: (state: T) => boolean;
-  
-  // Step indicators for multi-state features
-  steps?: (state: T) => number;
-  currentStep?: (state: T) => number;
-  
-  // AI Integration mapping
-  aiIntent?: string;
+  aiIntent?: AIIntent;
   aiTarget?: string;
   
   // Future-proof badging system
@@ -89,12 +92,13 @@ export interface AccessibilityPlugin<T = unknown> {
 export type DefaultProfileId = "motor" | "blind" | "colorblind" | "dyslexia" | "lowvision" | "cognitive" | "seizure" | "adhd";
 export type ProfileId = DefaultProfileId | (string & {});
 
+export type FontType = "default" | "dyslexia" | "legible";
+export type HighlightType = "none" | "links" | "headers" | "both";
+
 export interface AccessibilityProfileSettings {
   textSize?: number;
-  dyslexiaFont?: boolean;
-  legibleFont?: boolean;
-  highlightLinks?: boolean;
-  highlightHeaders?: boolean;
+  fontType?: FontType;
+  highlightMode?: HighlightType;
   textMagnifier?: boolean;
   contrast?: Contrast;
   saturation?: Saturation;
@@ -110,6 +114,8 @@ export interface AccessibilityProfileSettings {
   dictionaryMode?: boolean;
   screenReader?: boolean;
   voiceControl?: boolean;
+  largeCursor?: LargeCursorType;
+  colorCorrection?: ColorCorrectionType;
 }
 
 export interface AccessibilityProfile {
@@ -136,9 +142,11 @@ export interface Translations {
   motor: string;
   seizure: string;
   colorBlindness: string;
-  visuals: string;
+  alternativeContrast: string;
   darkMode: string;
   lightMode: string;
+  largeCursor: string;
+  colorCorrection: string;
   invertColors: string;
   yellowBlack: string;
   monochrome: string;
@@ -147,11 +155,11 @@ export interface Translations {
   textSize: string;
   dyslexiaFont: string;
   legibleFont: string;
-  magnifier: string;
+  textMagnifier: string;
   lineHeight: string;
   letterSpacing: string;
   wordSpacing: string;
-  navAdjust: string;
+  highlightContent: string;
   muteMedia: string;
   dictionary: string;
   readingMask: string;
@@ -199,7 +207,7 @@ export interface AccessibilityWidgetProps<T = unknown> {
   confirmNavigation?: boolean;
 
   // Extensibility
-  plugins?: (state: T) => AccessibilityPlugin<T>[];
+  plugins?: (context: PluginContext) => AccessibilityPlugin[];
   profiles?: readonly AccessibilityProfile[];
   
   // Selectors

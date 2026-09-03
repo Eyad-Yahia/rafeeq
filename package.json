@@ -1,7 +1,7 @@
 {
   "name": "rafeeq-a11y",
-  "version": "1.0.0-beta.1",
-  "description": "An intelligent, highly customizable accessibility widget for React.",
+  "version": "1.0.0-beta.2",
+  "description": "A modern, customizable accessibility widget for React applications",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
@@ -42,18 +42,25 @@
   ],
   "keywords": [
     "accessibility",
-    "widget",
     "a11y",
-    "react",
-    "component",
-    "voice-commands",
-    "screen-reader"
+    "react-a11y",
+    "react-accessibility-widget",
+    "wcag",
+    "ada-compliance",
+    "voice-navigation",
+    "screen-reader",
+    "dyslexia",
+    "colorblind",
+    "zustand",
+    "react-component",
+    "ai-accessibility",
+    "text-to-speech"
   ],
   "author": "Eyad Yahia",
   "license": "MIT",
   "peerDependencies": {
     "framer-motion": ">=10.0.0",
-    "lucide-react": ">=0.200.0 <2.0.0",
+    "lucide-react": "^1.34.0",
     "react": "^18.0.0 || ^19.0.0",
     "react-dom": "^18.0.0 || ^19.0.0"
   },
@@ -79,5 +86,8 @@
   },
   "allowScripts": {
     "esbuild@0.27.7": true
+  },
+  "dependencies": {
+    "zustand": "^5.0.15"
   }
 }

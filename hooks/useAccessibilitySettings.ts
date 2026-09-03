@@ -1,83 +1,24 @@
-import { useState, useEffect, useMemo, useRef, useCallback } from "react";
-import { Contrast, Saturation, ReadingMaskType, AccessibilityProfileSettings, ProfileId } from "../types";
-import { sanitizeProfileSettings } from "../utils/security";
+import { useEffect } from "react";
+import { useAccessibilityStore } from "../store/useAccessibilityStore";
 
-export function useAccessibilitySettings(persistKey?: string) {
-  const [textSize, setTextSize] = useState<number>(100);
-  const [dyslexiaFont, setDyslexiaFont] = useState<boolean>(false);
-  const [legibleFont, setLegibleFont] = useState<boolean>(false);
-  const [highlightLinks, setHighlightLinks] = useState<boolean>(false);
-  const [highlightHeaders, setHighlightHeaders] = useState<boolean>(false);
-  const [textMagnifier, setTextMagnifier] = useState<boolean>(false);
-  const [contrast, setContrast] = useState<Contrast>("default");
-  const [saturation, setSaturation] = useState<Saturation>("default");
-  const [readingRuler, setReadingRuler] = useState<boolean>(false);
-  const [readingMaskType, setReadingMaskType] = useState<ReadingMaskType>("none");
-  const [focusRing, setFocusRing] = useState<boolean>(false);
-  const [pauseAnimations, setPauseAnimations] = useState<boolean>(false);
-  const [hideImages, setHideImages] = useState<boolean>(false);
-  const [muteMedia, setMuteMedia] = useState<boolean>(false);
-  const [lineHeight, setLineHeight] = useState<number>(0);
-  const [letterSpacing, setLetterSpacing] = useState<number>(0);
-  const [wordSpacing, setWordSpacing] = useState<number>(0);
-
-  // Persistence (Load on mount)
-  useEffect(() => {
-    if (persistKey && typeof window !== "undefined") {
-      try {
-        const stored = window.localStorage.getItem(persistKey);
-        if (stored) {
-          const parsed = JSON.parse(stored);
-          const safe = sanitizeProfileSettings(parsed);
-          if (safe.textSize !== undefined) setTextSize(safe.textSize);
-          if (safe.dyslexiaFont !== undefined) setDyslexiaFont(safe.dyslexiaFont);
-          if (safe.legibleFont !== undefined) setLegibleFont(safe.legibleFont);
-          if (safe.highlightLinks !== undefined) setHighlightLinks(safe.highlightLinks);
-          if (safe.highlightHeaders !== undefined) setHighlightHeaders(safe.highlightHeaders);
-          if (safe.textMagnifier !== undefined) setTextMagnifier(safe.textMagnifier);
-          if (safe.contrast !== undefined) setContrast(safe.contrast);
-          if (safe.saturation !== undefined) setSaturation(safe.saturation);
-          if (safe.readingRuler !== undefined) setReadingRuler(safe.readingRuler);
-          if (safe.readingMaskType !== undefined) setReadingMaskType(safe.readingMaskType);
-          if (safe.focusRing !== undefined) setFocusRing(safe.focusRing);
-          if (safe.pauseAnimations !== undefined) setPauseAnimations(safe.pauseAnimations);
-          if (safe.hideImages !== undefined) setHideImages(safe.hideImages);
-          if (safe.muteMedia !== undefined) setMuteMedia(safe.muteMedia);
-          if (safe.lineHeight !== undefined) setLineHeight(safe.lineHeight);
-          if (safe.letterSpacing !== undefined) setLetterSpacing(safe.letterSpacing);
-          if (safe.wordSpacing !== undefined) setWordSpacing(safe.wordSpacing);
-        }
-      } catch (e) {
-        console.error("Accessibility Widget: Failed to load settings from localStorage", e);
-      }
-    }
-  }, [persistKey]);
-
-  // Persistence (Save on change)
-  useEffect(() => {
-    if (persistKey && typeof window !== "undefined") {
-      try {
-        const settings = {
-          textSize, dyslexiaFont, legibleFont, highlightLinks, highlightHeaders, textMagnifier,
-          contrast, saturation, readingRuler, readingMaskType, focusRing, pauseAnimations,
-          hideImages, muteMedia, lineHeight, letterSpacing, wordSpacing
-        };
-        window.localStorage.setItem(persistKey, JSON.stringify(settings));
-      } catch (e) {
-        console.error("Accessibility Widget: Failed to save settings to localStorage", e);
-      }
-    }
-  }, [persistKey, textSize, dyslexiaFont, legibleFont, highlightLinks, highlightHeaders, textMagnifier, contrast, saturation, readingRuler, readingMaskType, focusRing, pauseAnimations, hideImages, muteMedia, lineHeight, letterSpacing, wordSpacing]);
-
-  // Profile State
-  const [activeProfile, setActiveProfile] = useState<ProfileId | null>(null);
-  const [profileSnapshot, setProfileSnapshotState] = useState<AccessibilityProfileSettings | null>(null);
-  const profileSnapshotRef = useRef<AccessibilityProfileSettings | null>(null);
-
-  const setProfileSnapshot = useCallback((snapshot: AccessibilityProfileSettings | null) => {
-    profileSnapshotRef.current = snapshot;
-    setProfileSnapshotState(snapshot);
-  }, []);
+export function useAccessibilityDOMInjection() {
+  const textSize = useAccessibilityStore(state => state.textSize);
+  const fontType = useAccessibilityStore(state => state.fontType);
+  const highlightMode = useAccessibilityStore(state => state.highlightMode);
+  const textMagnifier = useAccessibilityStore(state => state.textMagnifier);
+  const contrast = useAccessibilityStore(state => state.contrast);
+  const saturation = useAccessibilityStore(state => state.saturation);
+  const readingRuler = useAccessibilityStore(state => state.readingRuler);
+  const readingMaskType = useAccessibilityStore(state => state.readingMaskType);
+  const focusRing = useAccessibilityStore(state => state.focusRing);
+  const pauseAnimations = useAccessibilityStore(state => state.pauseAnimations);
+  const hideImages = useAccessibilityStore(state => state.hideImages);
+  const muteMedia = useAccessibilityStore(state => state.muteMedia);
+  const lineHeight = useAccessibilityStore(state => state.lineHeight);
+  const letterSpacing = useAccessibilityStore(state => state.letterSpacing);
+  const wordSpacing = useAccessibilityStore(state => state.wordSpacing);
+  const largeCursor = useAccessibilityStore(state => state.largeCursor);
+  const colorCorrection = useAccessibilityStore(state => state.colorCorrection);
 
   useEffect(() => {
     document.documentElement.style.fontSize = `${textSize}%`;
@@ -89,10 +30,10 @@ export function useAccessibilitySettings(persistKey?: string) {
       { state: contrast === "light", className: "acc-light-mode" },
       { state: contrast === "yellow-black", className: "acc-yellow-black" },
       { state: saturation === "mono", className: "acc-grayscale" },
-      { state: dyslexiaFont, className: "acc-dyslexia" },
-      { state: legibleFont, className: "acc-legible" },
-      { state: highlightLinks, className: "acc-highlight-links" },
-      { state: highlightHeaders, className: "acc-highlight-headers" },
+      { state: fontType === "dyslexia", className: "acc-dyslexia" },
+      { state: fontType === "legible", className: "acc-legible" },
+      { state: highlightMode === "links" || highlightMode === "both", className: "acc-highlight-links" },
+      { state: highlightMode === "headers" || highlightMode === "both", className: "acc-highlight-headers" },
       { state: pauseAnimations, className: "acc-pause-animations" },
       { state: hideImages, className: "acc-hide-images" },
       { state: focusRing, className: "acc-focus-ring" },
@@ -109,7 +50,29 @@ export function useAccessibilitySettings(persistKey?: string) {
       if (state) document.documentElement.classList.add(className);
       else document.documentElement.classList.remove(className);
     });
-  }, [contrast, saturation, dyslexiaFont, legibleFont, highlightLinks, highlightHeaders, pauseAnimations, hideImages, focusRing, textMagnifier, lineHeight, letterSpacing, wordSpacing]);
+  }, [contrast, saturation, fontType, highlightMode, pauseAnimations, hideImages, focusRing, lineHeight, letterSpacing, wordSpacing]);
+
+  useEffect(() => {
+    const classNames = [
+      "acc-large-cursor-black",
+      "acc-large-cursor-white"
+    ];
+    document.documentElement.classList.remove(...classNames);
+    if (largeCursor === "big-black") document.documentElement.classList.add("acc-large-cursor-black");
+    if (largeCursor === "big-white") document.documentElement.classList.add("acc-large-cursor-white");
+  }, [largeCursor]);
+
+  useEffect(() => {
+    const classNames = [
+      "acc-color-correction-protanopia",
+      "acc-color-correction-deuteranopia",
+      "acc-color-correction-tritanopia"
+    ];
+    document.documentElement.classList.remove(...classNames);
+    if (colorCorrection !== "none") {
+      document.documentElement.classList.add(`acc-color-correction-${colorCorrection}`);
+    }
+  }, [colorCorrection]);
 
   useEffect(() => {
     if (hideImages) {
@@ -204,33 +167,4 @@ export function useAccessibilitySettings(persistKey?: string) {
       }
     };
   }, [textMagnifier]);
-
-  return useMemo(() => ({
-    textSize, setTextSize,
-    dyslexiaFont, setDyslexiaFont,
-    legibleFont, setLegibleFont,
-    highlightLinks, setHighlightLinks,
-    highlightHeaders, setHighlightHeaders,
-    textMagnifier, setTextMagnifier,
-    contrast, setContrast,
-    saturation, setSaturation,
-    readingRuler, setReadingRuler,
-    readingMaskType, setReadingMaskType,
-    focusRing, setFocusRing,
-    pauseAnimations, setPauseAnimations,
-    hideImages, setHideImages,
-    muteMedia, setMuteMedia,
-    lineHeight, setLineHeight,
-    letterSpacing, setLetterSpacing,
-    wordSpacing, setWordSpacing,
-    activeProfile, setActiveProfile,
-    profileSnapshot, setProfileSnapshot,
-    profileSnapshotRef
-  }), [
-    textSize, dyslexiaFont, legibleFont, highlightLinks, highlightHeaders, 
-    textMagnifier, contrast, saturation, readingRuler, readingMaskType, 
-    focusRing, pauseAnimations, hideImages, muteMedia, 
-    lineHeight, letterSpacing, wordSpacing,
-    activeProfile, profileSnapshot, profileSnapshotRef
-  ]);
 }

@@ -2,7 +2,8 @@
 import React, { useState, useRef } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { AccessibilityWidgetProps, AccessibilityProfile } from "./types";
-import { useAccessibility, AccessibilityProvider } from "./AccessibilityContext";
+import { useAccessibility } from "./AccessibilityContext";
+import { useAccessibilityStore } from "./store/useAccessibilityStore";
 import { useFocusTrap } from "./hooks/useFocusTrap";
 
 import { WidgetHeader } from "./components/WidgetHeader";
@@ -17,13 +18,8 @@ import { BrandingFooter } from "./components/BrandingFooter";
 import { defaultPlugins } from "./plugins/defaultPlugins";
 import { defaultProfiles } from "./profiles/defaultProfiles";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { AccessibilityProvider } from "./AccessibilityContext";
 
-/**
- * The internal UI component for the accessibility widget.
- * Renders the floating trigger button and the main settings modal.
- * 
- * @param props - Configuration properties for the UI.
- */
 export function AccessibilityUI({
   triggerPosition = "bottom-right",
   triggerColor = "#059669",
@@ -33,34 +29,20 @@ export function AccessibilityUI({
   plugins: pluginsFactory,
   profiles
 }: AccessibilityWidgetProps) {
-  const state = useAccessibility();
+  // 1. Context (Providers, Translations, Explanations, Theme)
   const {
-    isOpen, setIsOpen,
-    textSize, setTextSize,
-    dyslexiaFont, setDyslexiaFont,
-    legibleFont, setLegibleFont,
-    highlightLinks, setHighlightLinks,
-    highlightHeaders, setHighlightHeaders,
-    textMagnifier, setTextMagnifier,
-    contrast, setContrast,
-    saturation, setSaturation,
-    readingRuler, setReadingRuler,
-    readingMaskType, setReadingMaskType,
-    focusRing, setFocusRing,
-    pauseAnimations, setPauseAnimations,
-    hideImages, setHideImages,
-    muteMedia, setMuteMedia,
-    dictionaryMode, setDictionaryMode,
-    screenReader, setScreenReader,
-    voiceControl, setVoiceControl,
-    isDarkMode, toggleTheme, resetAll,
-    isRTL, t,
-    activeProfile, setProfile,
-    explanation, showExplanation,
-    lineHeight, setLineHeight,
-    letterSpacing, setLetterSpacing,
-    wordSpacing, setWordSpacing,
-  } = state;
+    t, isRTL, explanation, showExplanation, 
+    hasAIProvider, hasDictionaryProvider,
+    isDarkMode, toggleTheme
+  } = useAccessibility();
+
+  // 2. Zustand Store (Core State & Actions)
+  const store = useAccessibilityStore();
+  const { 
+    isOpen, setIsOpen, 
+    readingRuler, readingMaskType, 
+    activeProfile, applyProfile, resetSettings 
+  } = store;
 
   const rulerRef = useRef<HTMLDivElement>(null);
   const maskRef = useRef<HTMLDivElement>(null);
@@ -68,79 +50,20 @@ export function AccessibilityUI({
 
   const [searchQuery, setSearchQuery] = useState("");
   const [missingProviderFeature, setMissingProviderFeature] = useState<string | null>(null);
-  const pluginsList = React.useMemo(() => pluginsFactory ? pluginsFactory(state) : defaultPlugins, [pluginsFactory, state]);
 
-  /**
-   * PERFORMANCE CONTRACT — READ BEFORE ADDING A NEW PLUGIN
-   * =========================================================
-   * `pluginState` is a deliberately *narrowed* dependency snapshot of the full context
-   * state. It exists to prevent `FeaturesGrid` (and the entire feature grid) from
-   * re-rendering every time any unrelated context value changes (e.g. `explanation`,
-   * `isOpen`, `dictionaryTooltip`).
-   *
-   * HOW IT WORKS:
-   *   Instead of passing the raw `state` object (which changes reference on every
-   *   render), we build `pluginState` whose reference only updates when one of the
-   *   explicitly listed dependencies below changes. `featuresList` and ultimately
-   *   `FeaturesGrid` only re-render when `pluginState` changes.
-   *
-   * ⚠️  MAINTENANCE RISK — SILENT STALE DATA BUG:
-   *   If you write a new plugin whose `isActive()` or `currentStep()` reads a state
-   *   field that is NOT listed in the dependency array below, the plugin's active
-   *   state will appear FROZEN in the UI — it will stop reacting to changes of that
-   *   field — because `pluginState` won't update when that field changes.
-   *
-   *   This bug is SILENT: React won't warn you, TypeScript won't catch it, and tests
-   *   may not cover the new field. The only symptom is a button that appears stuck.
-   *
-   * ✅  RULE FOR CONTRIBUTORS:
-   *   Every field your plugin reads inside `isActive`, `currentStep`, or `action`
-   *   MUST appear in the dependency array below. When in doubt, add it — the cost
-   *   of an extra dependency is a slightly more frequent re-render, which is far
-   *   cheaper than silent stale state.
-   *
-   * FIELDS DELIBERATELY EXCLUDED (and why):
-   *   - `explanation`          → only used by ExplanationBanner, not any plugin
-   *   - `dictionaryTooltip`    → only used by DictionaryTooltip, not any plugin
-   *   - `isOpen`               → widget open/close state; no plugin reads it
-   *   - `setExplanation` / `setDictionaryTooltip` → same reason
-   */
-  const pluginState = React.useMemo(() => ({
-    textSize, contrast, saturation, dyslexiaFont, legibleFont,
-    highlightLinks, highlightHeaders, textMagnifier, readingRuler, readingMaskType,
-    focusRing, pauseAnimations, hideImages, muteMedia,
-    lineHeight, letterSpacing, wordSpacing,
-    dictionaryMode, screenReader, voiceControl,
-    isDarkMode, isRTL,
-    hasAIProvider: state.hasAIProvider, hasDictionaryProvider: state.hasDictionaryProvider,
-    setTextSize, setContrast, setSaturation, setDyslexiaFont, setLegibleFont,
-    setHighlightLinks, setHighlightHeaders, setTextMagnifier, setReadingRuler,
-    setReadingMaskType, setFocusRing, setPauseAnimations, setHideImages, setMuteMedia,
-    setLineHeight, setLetterSpacing, setWordSpacing,
-    setDictionaryMode, setScreenReader, setVoiceControl,
-    toggleTheme, resetAll, setIsOpen, setProfile,
-    showExplanation, t,
-  } as any), [
-    // ── Visible settings read by plugin isActive() / currentStep() ──────────
-    // If your plugin reads a new setting here, ADD IT to this list or it will
-    // appear frozen in the UI.
-    textSize, contrast, saturation, dyslexiaFont, legibleFont,
-    highlightLinks, highlightHeaders, textMagnifier, readingRuler, readingMaskType,
-    focusRing, pauseAnimations, hideImages, muteMedia,
-    lineHeight, letterSpacing, wordSpacing,
-    dictionaryMode, screenReader, voiceControl,
-    isDarkMode, isRTL,
-    // ── Provider availability flags (for requiresProvider gating) ───────────
-    state.hasAIProvider, state.hasDictionaryProvider,
-    // ── Stable setters & callbacks (stable by design via useLatestRef) ──────
-    setTextSize, setContrast, setSaturation, setDyslexiaFont, setLegibleFont,
-    setHighlightLinks, setHighlightHeaders, setTextMagnifier, setReadingRuler,
-    setReadingMaskType, setFocusRing, setPauseAnimations, setHideImages, setMuteMedia,
-    setLineHeight, setLetterSpacing, setWordSpacing,
-    setDictionaryMode, setScreenReader, setVoiceControl,
-    toggleTheme, resetAll, setIsOpen, setProfile,
-    showExplanation, t,
-  ]);
+  const handleSetProfile = React.useCallback((p: AccessibilityProfile | null) => {
+    if (p) store.applyProfile(p);
+    else store.restoreSnapshot();
+  }, [store.applyProfile, store.restoreSnapshot]);
+
+  // We build a unified context for plugins
+  const pluginContext = React.useMemo(() => ({
+    ...store,
+    hasAIProvider,
+    hasDictionaryProvider
+  }), [store, hasAIProvider, hasDictionaryProvider]);
+
+  const pluginsList = React.useMemo(() => pluginsFactory ? pluginsFactory(pluginContext) : defaultPlugins, [pluginsFactory, pluginContext]);
 
   const featuresList = React.useMemo(() => [
     ...pluginsList.map(p => ({
@@ -149,24 +72,26 @@ export function AccessibilityUI({
       title: typeof p.title === 'function' ? p.title(t) : p.title,
       action: () => {
         const titleStr = typeof p.title === 'function' ? p.title(t) : p.title;
-        if (p.requiresProvider === "ai" && !pluginState.hasAIProvider) {
+        if (p.requiresProvider === "ai" && !pluginContext.hasAIProvider) {
           setMissingProviderFeature(titleStr);
-        } else if (p.requiresProvider === "dictionary" && !pluginState.hasDictionaryProvider) {
+        } else if (p.requiresProvider === "dictionary" && !pluginContext.hasDictionaryProvider) {
           setMissingProviderFeature(titleStr);
         } else {
-          p.action(pluginState);
+          p.action(pluginContext);
         }
       },
-      active: p.isActive(pluginState),
+      active: p.isActive(pluginContext),
       ...(p.badge && { badge: p.badge }),
       ...(p.requiresProvider && { requiresProvider: p.requiresProvider }),
-      ...(p.steps && { steps: p.steps(pluginState) }),
-      ...(p.currentStep && { currentStep: p.currentStep(pluginState) }),
+      ...(p.steps && { steps: p.steps(pluginContext) }),
+      ...(p.currentStep && { currentStep: p.currentStep(pluginContext) }),
       ...(p.category && { category: p.category })
     }))
-  ], [pluginsList, pluginState, t]);
-  const profilesList = React.useMemo(() => profiles || defaultProfiles, [profiles]);
+  ], [pluginsList, pluginContext, t]);
 
+  const profilesList = React.useMemo(() => {
+    return profiles || defaultProfiles;
+  }, [profiles]);
   const filteredFeatures = React.useMemo(() => featuresList.filter(f => f.title.toLowerCase().includes(searchQuery.toLowerCase())), [featuresList, searchQuery]);
 
   const modalRef = React.useRef<HTMLDivElement>(null);
@@ -239,8 +164,8 @@ export function AccessibilityUI({
 
   return (
     <div id="accessibility-widget-root">
-      {readingRuler && <div ref={rulerRef as React.RefObject<HTMLDivElement>} className="fixed left-0 right-0 h-1 bg-emerald-600 pointer-events-none z-[9999]" style={{ top: '50%', boxShadow: "0 0 5px #047857" }} />}
-      {readingMaskType !== "none" && <div ref={maskRef as React.RefObject<HTMLDivElement>} className="fixed inset-0 pointer-events-none z-[9998]" />}
+      {readingRuler && <div ref={rulerRef} className="fixed left-0 right-0 h-1 bg-emerald-600 pointer-events-none z-[9999]" style={{ top: '50%', boxShadow: "0 0 5px #047857" }} />}
+      {readingMaskType !== "none" && <div ref={maskRef} className="fixed inset-0 pointer-events-none z-[9998]" />}
 
       <div
         className={`fixed z-[99999] flex flex-col !pointer-events-auto ${triggerPosition.includes('bottom') ? 'bottom-4 sm:bottom-6' : triggerPosition.includes('top') ? 'top-4 sm:top-6' : 'top-1/2 -translate-y-1/2'} ${triggerPosition.includes('left') ? 'left-4 sm:left-6 items-start' : 'right-4 sm:right-6 items-end'}`}
@@ -259,11 +184,16 @@ export function AccessibilityUI({
               style={{ boxShadow: "0 24px 48px -12px rgba(0, 0, 0, 0.15)" }}
               role="dialog" aria-modal="true" aria-label={t.title}
             >
-              <WidgetHeader t={t} resetAll={resetAll} setIsOpen={setIsOpen} />
+              <WidgetHeader t={t} resetAll={resetSettings} setIsOpen={setIsOpen} />
               <SearchBar searchQuery={searchQuery} setSearchQuery={setSearchQuery} t={t} isRTL={isRTL} />
               <ExplanationBanner explanation={explanation} showExplanation={showExplanation} isRTL={isRTL} />
               <div className="flex-1 overflow-y-auto bg-[#f6f8fa] dark:bg-gray-950 flex flex-col">
-                <ProfilesSection profiles={profilesList} activeProfile={activeProfile} setProfile={setProfile} t={t} />
+                <ProfilesSection 
+                  profiles={profilesList} 
+                  activeProfile={activeProfile} 
+                  setProfile={handleSetProfile} 
+                  t={t} 
+                />
                 <FeaturesGrid features={filteredFeatures} />
               </div>
 
@@ -306,12 +236,6 @@ export function AccessibilityUI({
   );
 }
 
-/**
- * The main Accessibility Widget component.
- * Wraps the UI with the AccessibilityProvider to supply state.
- * 
- * @param props - Configuration properties for the widget and providers.
- */
 export function AccessibilityWidget(props: AccessibilityWidgetProps) {
   return (
     <ErrorBoundary>

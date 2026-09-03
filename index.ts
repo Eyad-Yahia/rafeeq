@@ -3,7 +3,7 @@ export { AccessibilityWidget } from "./AccessibilityWidget";
 export { AccessibilityProvider, useAccessibility } from "./AccessibilityContext";
 
 // Export Core Types
-export type { AccessibilityState } from "./AccessibilityContext";
+export type { AccessibilityContextState } from "./AccessibilityContext";
 export type { 
   AccessibilityWidgetProps, 
   Translations, 
